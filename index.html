@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Finder Home page</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <meta name="description" content="Find your next favorite book with our easy-to-use book finder by ifeanyi oleforo">
+  <meta name="author" content="ifeanyi oleforo"> 
+</head>
+<body>
+
+ <header class="site-header">
+    <a class="brand" href="#home">
+      📖 BookFinder
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#home">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#results-section">Search</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <section class="hero" id="home">
+
+      <p class="eyebrow">FIND YOUR NEXT FAVORITE BOOK</p>
+
+      <h1>Discover Your Next Great Read</h1>
+
+      <p>
+        Search, explore, and find books that match your interests.
+      </p>
+
+      <form id="search-form" class="search-form">
+
+        <label class="visually-hidden" for="search-input">
+          Search for books by title or author
+        </label>
+
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search books by title or author..."
+          required
+        >
+
+        <select id="search-type" aria-label="Search by">
+          <option value="">All fields</option>
+          <option value="intitle">Book title</option>
+          <option value="inauthor">Author</option>
+        </select>
+
+        <button type="submit">
+          Search
+        </button>
+
+      </form>
+
+    </section>
+
+    <section class="section" id="categories">
+
+      <h2>Popular Categories</h2>
+
+      <div class="category-list">
+
+        <button type="button" data-query="subject:Fiction">
+          Fiction
+        </button>
+
+        <button type="button" data-query="subject:Science">
+          Science
+        </button>
+
+        <button type="button" data-query="subject:History">
+          History
+        </button>
+
+        <button type="button" data-query="subject:Technology">
+          Technology
+        </button>
+
+        <button type="button" data-query="subject:Romance">
+          Romance
+        </button>
+
+        <button type="button" data-query="subject:Education">
+          Education
+        </button>
+
+      </div>
+
+    </section>
+
+    <section class="section" id="results-section">
+
+      <h2>Explore Books</h2>
+
+      <p id="search-message" role="status" aria-live="polite"></p>
+
+      <div id="book-results" class="book-grid"></div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>© 2026 BookFinder. Discover. Explore. Read.</p>
+  </footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
