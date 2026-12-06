@@ -1,3 +1,5 @@
+// commented out in my first steps 
+
 // import "../css/style.css";
 // import { searchBooks } from "./googleBooks.js";
 
@@ -83,7 +85,7 @@
 
 
 import "../css/style.css";
-import { searchBooks } from "./googleBooks.js";
+import { searchBooks , Bookbyid} from "./googleBooks.js";
 
 // Gettin refrence to the search fields
 const searchForm = document.getElementById("search-form");
@@ -92,8 +94,25 @@ const searchFieldSelect = document.getElementById("search-type");
 const resultsContainer = document.getElementById("book-results");
 const searchMessage = document.getElementById("search-message");
 
+const bookDetailsContainer = document.getElementById("bookdetails");
+// getting the params from the url
+const urlparams = new URLSearchParams(window.location.search);
+const BookId = urlparams .get("book");
+// Check whether a book ID exists in the URL
+if (BookId) {
+  // Hide homepage sections
+  document.getElementById("home").hidden = true;
 
-// listening fr buttion clicks
+  document.getElementById("categories").hidden = true;
+
+  document.getElementById("results-section").hidden = true;
+
+  // Load the selected book
+  loadBookDetails(BookId);
+}
+
+
+// watching for button clicks
 searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const query = searchInput.value.trim();
@@ -159,8 +178,7 @@ function displayBooks(books) {
 
     // Create the book cover container
     const cover = document.createElement("div");
-    cover.className = "book-cover";
-
+  cover.className = "book-detail__cover";
     // Check whether the book has a cover image
     if (info.imageLinks?.thumbnail) {
 
@@ -216,9 +234,79 @@ function displayBooks(books) {
       publication
     );
 
-    // Add the completed card to the results container
-    resultsContainer.appendChild(card);
+    // Added the completed card to the results container and making it clickable in my step 2
+
+    const link = document.createElement("a");
+    link.href = `?book=${encodeURIComponent(book.id)}`;
+    link.className = "book-card-link";
+    link.appendChild(card);
+    resultsContainer.appendChild(link);
+
 
   });
 
 }
+
+async function loadBookDetails(bookId) {
+  bookDetailsContainer.hidden = false;
+  bookDetailsContainer.textContent = "Loading...";
+  try{
+    const book = await Bookbyid(bookId);
+    displayBookDetails(book);
+  }
+  catch(error){
+    console.error("book details error:", error);
+    bookDetailsContainer.innerHTML = "Book details failed to load.";
+  }
+}
+
+function displayBookDetails(book) {
+  const info = book.volumeInfo ?? {};
+  bookDetailsContainer.replaceChildren();
+// backlinks
+  const backlink = document.createElement("a");
+  backlink.href = "/";
+  backlink.textContent = "<< back";
+  backlink.className = "back-link";
+  // deets
+  const layout = document.createElement("div");
+  layout.className  = "book-detail";
+  // book cover
+  const cover = document.createElement("div");
+  cover.className = "book-cover";
+  if(info.imageLinks?.thumbnail){
+    const img = document.createElement("img");
+    img.src = info.imageLinks.thumbnail.replace(/^http:/, "https:");
+    img.alt = `cover of ${info.title}`;
+    cover.appendChild(img);
+  }else{
+    cover.textContent = "Cover iss unavailable";
+  }
+const details = document.createElement("div");
+details.className = "book-detail__info";
+// title
+const title =document.createElement("h2");
+title.textContent = info.title ?? "Untitled";
+const author =  document.createElement("p");
+author.textContent = (info.authors ?? ["Author unavailable"]).join(", ");
+
+const publisher =  document.createElement("p");
+publisher.textContent = `Publisher: ${info.publisher ?? "Unavailable"}`;
+// publish date
+const publication = document.createElement("p");
+publication.textContent = `publisheed: ${info.publishedDate ?? "date unavailable"}`
+// page counter
+const pages = document.createElement("p");
+pages.textContent = `Pages: ${info.pageCount ?? "Unavailable"}`;
+// ?description
+const description = document.createElement("p");
+  const descriptionHeading = document.createElement("h2");
+  descriptionHeading.textContent = "About this book";
+description.textContent = info.description ?? "Description unavailable";
+  // adding information
+  details.append(title, author, publisher, publication, pages, descriptionHeading, description);
+  layout.append(cover, details);
+  bookDetailsContainer.append(backlink, layout);
+
+}
+

@@ -13,12 +13,21 @@ export async function searchBooks(query, searchField = "") {
     maxResults: "12",
   });
   const response = await fetch(`${url}?${params}`);
-  if (!response.ok) {
+  if (!res.ok) {
     throw new Error(`books failed to be fetched: ${response.status}`);
   }
   // Convert the response to JSON.
-  const data = await response.json();
+  const data = await res.json();
 
   // Returned to an array
   return data.items ?? [];
+}
+
+export async function Bookbyid(bookId) {
+    const res = await fetch(`${url}/${encodeURIComponent(bookId)}?key=${api_key}`);
+    if(!res.ok){
+        throw new Error(`failed to get book with this id ${bookId} and error status is ${res.status}`)
+    }
+    const data = await res.json();
+    return data;
 }
