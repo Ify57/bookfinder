@@ -13,11 +13,11 @@ export async function searchBooks(query, searchField = "") {
     maxResults: "12",
   });
   const response = await fetch(`${url}?${params}`);
-  if (!res.ok) {
+  if (!response.ok) {
     throw new Error(`books failed to be fetched: ${response.status}`);
   }
   // Convert the response to JSON.
-  const data = await res.json();
+  const data = await response.json();
 
   // Returned to an array
   return data.items ?? [];

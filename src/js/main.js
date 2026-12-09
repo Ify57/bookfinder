@@ -1,91 +1,6 @@
-// commented out in my first steps 
-
-// import "../css/style.css";
-// import { searchBooks } from "./googleBooks.js";
-
-
-// // Gettin refrence to the search fields
-// const searchForm = document.getElementById("search-form");
-// const searchInput = document.getElementById("search-input");
-// const searchFieldSelect = document.getElementById("search-type");
-// const resultsContainer = document.getElementById("book-results");
-// const searchMessage = document.getElementById("search-message");
-
-// // Add event listener for whats submitted by the user
-
-// searchForm.addEventListener("submit", (event) =>{
-//   event.preventDefault();
-//   const query = searchInput.value.trim();
-//   const searchField = searchFieldSelect.value;
-//   runSearch(query, searchField);
-// })
-
-// // listening fr buttion clicks
-// document.querySelectorAll("[data-query]").forEach((button) =>{
-//   button.addEventListener("click", () => {
-//     runSearch(button.dataset.query);
-//   });
-// });
-// // retriveing the books and displaying them function note: keep and eye out here for errors
-
-// async function runSearch(query, searchField = ""){
-//   if(!query){
-//     searchMessage.innerHTML = "Enter a search term";
-//     return; 
-//   }
-//   searchMessage.innerHTML = "Loading...";
-//   try{
-//     const books = await searchBooks(query, searchField);
-//     displayBooks(books);
-//     searchMessage.innerHTML = books.length
-//       ? `Found ${books.length} books for "${query}".`
-//       : `No books found for "${query}".`;
-//   } catch (error){
-//     console.error(error);
-//     searchMessage.innerHTML = "an error occured while searching for boooks";
-//   }
-// }
-// // displaying book card
-// function displayBooks(books){
-//   bookResults.replaceChildren();
-//   books.forEach((book) => {
-//     const info = book.volumeInfo ?? {};
-//     const card = document.createElement("article");
-//     card.className = "book-card";
-//     const cover = document.createElement("div");
-//     cover.className = "book-cover";
-    
-//     if(info.imageLinks?.thumbnail){
-//       const image = document.createElement("img");
-//       image.src = info.imageLinks.thumbnail.replace(
-//         /^http:/,
-//         "https:",
-//       );
-//       image.alt = `cover of ${info.title}`;
-//       cover.appendChild(image);
-//     }else{
-//       const title = document.createElement("p");
-//       title.innerText = "Cover is currently unavailable";
-//       cover.append(placeholder);
-//     }
-//     const title = document.createElement("h3");
-//         title.textContent = info.title ?? "Untitled";
-//         const author = document.createElement("p");
-//         author.className = "book-author";
-//         author.textContent = (info.authors ?? ["Author unavailable"]).join(", ");
-//     const publication = document.createElement("p");
-//     publication.className = "book-date";
-//     publication.textContent = info.publishedDate
-//           ? `Published: ${info.publishedDate}`
-//           : "Publication date unavailable";
-//     card.append(cover, title, author, publication);
-//     bookResults.append(card);
-//   });
-// }
-
-
 import "../css/style.css";
 import { searchBooks , Bookbyid} from "./googleBooks.js";
+import { addandremove,getFavourites,getReadingList,addandremovefromreadinglist } from "./storage.js";
 
 // Gettin refrence to the search fields
 const searchForm = document.getElementById("search-form");
@@ -93,24 +8,47 @@ const searchInput = document.getElementById("search-input");
 const searchFieldSelect = document.getElementById("search-type");
 const resultsContainer = document.getElementById("book-results");
 const searchMessage = document.getElementById("search-message");
-
 const bookDetailsContainer = document.getElementById("bookdetails");
+const favouritePage = document.getElementById("favouritepage")
+const favouriteresults = document.getElementById("favouriteresults")
+const favouritesMessage = document.getElementById("favouritesMessage");
+const readinglistPage = document.getElementById("readinglistpage");
+const readinglistresults = document.getElementById("readinglistresults");
+const readinglistMessage = document.getElementById("readinglistMessage");
 // getting the params from the url
+
+
 const urlparams = new URLSearchParams(window.location.search);
 const BookId = urlparams .get("book");
+const selectpage = urlparams.get("page");
 // Check whether a book ID exists in the URL
-if (BookId) {
-  // Hide homepage sections
+if (selectpage === "favourites") {
   document.getElementById("home").hidden = true;
-
   document.getElementById("categories").hidden = true;
-
   document.getElementById("results-section").hidden = true;
-
-  // Load the selected book
+  bookDetailsContainer.hidden = true;
+  favouritePage.hidden = false;
+  displayFavourites();
+}
+else if(BookId){
+  document.getElementById("home").hidden = true;
+  document.getElementById("categories").hidden = true;
+  document.getElementById("results-section").hidden = true;
   loadBookDetails(BookId);
 }
+else if (selectpage === "readinglist") {
 
+  document.getElementById("home").hidden = true;
+  document.getElementById("categories").hidden = true;
+  document.getElementById("results-section").hidden = true;
+
+  bookDetailsContainer.hidden = true;
+  favouritePage.hidden = true;
+  readinglistPage.hidden = false;
+
+  displayReadingList();
+
+}
 
 // watching for button clicks
 searchForm.addEventListener("submit", (event) => {
@@ -304,9 +242,192 @@ const description = document.createElement("p");
   descriptionHeading.textContent = "About this book";
 description.textContent = info.description ?? "Description unavailable";
   // adding information
-  details.append(title, author, publisher, publication, pages, descriptionHeading, description);
-  layout.append(cover, details);
-  bookDetailsContainer.append(backlink, layout);
 
+details.append(title,author,publisher,publication,pages,descriptionHeading,description);  
+
+
+const  favouriteButton = document.createElement("button");
+favouriteButton.type = "button";
+const saved = getFavourites().some((favourite) => favourite.id === book.id);
+favouriteButton.innerHTML = saved ?"Remove from favourite": "add to favourite";
+favouriteButton.addEventListener('click', () => {const added = addandremove(book); favouriteButton.innerHTML= added? "remove from favourite":"addto favourite"});
+details.append(favouriteButton);
+layout.append(cover, details);
+bookDetailsContainer.append(backlink, layout);
+  favouriteButton.textContent = saved ? "Remove from favourites" : "Add to favourites";
+  details.appendChild(favouriteButton);
+
+const readinglistbtn = document.createElement('button');
+readinglistbtn.type = "button";
+const savedreadinglist = getReadingList().some((readingbook) => readingbook.id === book.id);
+readinglistbtn.textContent = savedreadinglist
+  ? "Remove from reading list"
+  : "Add to reading list";
+;
+
+readinglistbtn.addEventListener("click",() =>{
+  const added = addandremovefromreadinglist(book);
+  readinglistbtn.textContent = added
+    ? "Remove from reading list"
+    : "Add to reading list";
+});
+details.appendChild(readinglistbtn);
 }
 
+
+export function displayFavourites() {
+
+  const favourites = getFavourites();
+
+  favouriteresults.replaceChildren();
+
+  if (favourites.length === 0) {
+
+    favouritesMessage.textContent =
+      "Nothing has been saved just yet.";
+
+    return;
+  }
+
+  favouritesMessage.textContent =
+    `You have ${favourites.length} favourite books.`;
+
+  favourites.forEach((book) => {
+
+    const info = book.volumeInfo ?? {};
+
+    const card = document.createElement("article");
+
+    card.className = "book-card";
+    const link = document.createElement("a");
+    link.href = `?book=${encodeURIComponent(book.id)}`;
+
+    link.className = "book-card-link";
+    const cover = document.createElement("div");
+
+    cover.className = "book-cover";
+
+    if (info.imageLinks?.thumbnail) {
+
+      const image = document.createElement("img");
+
+      image.src = info.imageLinks.thumbnail.replace(
+        /^http:/,
+        "https:"
+      );
+
+      image.alt = `Cover of ${info.title ?? "book"}`;
+
+      cover.appendChild(image);
+
+    } else {
+
+      cover.textContent = "Cover unavailable";
+    }
+    const title = document.createElement("h3");
+    title.textContent = info.title ?? "Untitled";
+    const author = document.createElement("p");
+    author.textContent = (
+      info.authors ?? ["Author unavailable"]
+    ).join(", ");
+    link.append(cover, title, author);
+    const removebtn = document.createElement("button");
+    removebtn.type = "button";
+    removebtn.textContent = "Remove from favourites";
+    removebtn.addEventListener("click", () => {
+      addandremove(book);
+      displayFavourites();
+      alert("removed successfully");
+    });
+    card.append(link, removebtn);
+    favouriteresults.appendChild(card);
+    removebtn.style.border ="1 px solid black";
+    removebtn.style.background = "#F87171";
+    removebtn.style.color = "black";
+    removebtn.style.padding = "5px";
+    // removebtn.style.borderRadius = "10px";
+
+
+  });
+}
+function displayReadingList() {
+
+  const readinglist = getReadingList();
+
+  readinglistresults.replaceChildren();
+
+  if (readinglist.length === 0) {
+
+    readinglistMessage.textContent =
+      "Your reading list is currently empty.";
+
+    return;
+  }
+
+  readinglistMessage.textContent =
+    `You have ${readinglist.length} books in your reading list.`;
+
+  readinglist.forEach((book) => {
+
+    const info = book.volumeInfo ?? {};
+
+    const card = document.createElement("article");
+    card.className = "book-card";
+
+    const link = document.createElement("a");
+    link.href = `?book=${encodeURIComponent(book.id)}`;
+    link.className = "book-card-link";
+
+    const cover = document.createElement("div");
+    cover.className = "book-cover";
+
+    if (info.imageLinks?.thumbnail) {
+
+      const image = document.createElement("img");
+
+      image.src = info.imageLinks.thumbnail.replace(
+        /^http:/,
+        "https:"
+      );
+
+      image.alt = `Cover of ${info.title ?? "book"}`;
+
+      cover.appendChild(image);
+
+    } else {
+
+      cover.textContent = "Cover unavailable";
+
+    }
+
+    const title = document.createElement("h3");
+    title.textContent = info.title ?? "Untitled";
+
+    const author = document.createElement("p");
+    author.textContent = (
+      info.authors ?? ["Author unavailable"]
+    ).join(", ");
+
+    link.append(cover, title, author);
+
+    const removebtn = document.createElement("button");
+
+    removebtn.type = "button";
+    removebtn.className = "remove-readinglist-btn";
+    removebtn.textContent = "Remove from reading list";
+
+    removebtn.addEventListener("click", () => {
+
+      addandremovefromreadinglist(book);
+
+      displayReadingList();
+
+    });
+
+    card.append(link, removebtn);
+
+    readinglistresults.appendChild(card);
+
+  });
+
+}
