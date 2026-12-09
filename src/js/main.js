@@ -1,8 +1,7 @@
 import "../css/style.css";
 import { searchBooks , Bookbyid} from "./googleBooks.js";
-import { addandremove,getFavourites,getReadingList,addandremovefromreadinglist } from "./storage.js";
-
-// Gettin refrence to the search fields
+import { addandremove,getFavourites,getReadingList,addandremovefromreadinglist,updatereadingstatus } from "./storage.js";
+import { searchopenlbrary,getopenlibrarybookbyid} from "./openLibrary.js";
 const searchForm = document.getElementById("search-form");
 const searchInput = document.getElementById("search-input");
 const searchFieldSelect = document.getElementById("search-type");
@@ -15,9 +14,6 @@ const favouritesMessage = document.getElementById("favouritesMessage");
 const readinglistPage = document.getElementById("readinglistpage");
 const readinglistresults = document.getElementById("readinglistresults");
 const readinglistMessage = document.getElementById("readinglistMessage");
-// getting the params from the url
-
-
 const urlparams = new URLSearchParams(window.location.search);
 const BookId = urlparams .get("book");
 const selectpage = urlparams.get("page");
@@ -37,29 +33,17 @@ else if(BookId){
   loadBookDetails(BookId);
 }
 else if (selectpage === "readinglist") {
-
-  document.getElementById("home").hidden = true;
-  document.getElementById("categories").hidden = true;
-  document.getElementById("results-section").hidden = true;
-
-  bookDetailsContainer.hidden = true;
-  favouritePage.hidden = true;
-  readinglistPage.hidden = false;
-
+  document.getElementById("home").hidden = true;document.getElementById("categories").hidden = true;document.getElementById("results-section").hidden = true;
+  bookDetailsContainer.hidden = true;favouritePage.hidden = true;readinglistPage.hidden = false;
   displayReadingList();
-
 }
 
-// watching for button clicks
 searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const query = searchInput.value.trim();
   const searchField = searchFieldSelect.value;
   runSearch(query, searchField);
 });
-
-
-// Listen for category button clicks
 document.querySelectorAll("[data-query]").forEach((button) => {
   button.addEventListener("click", () => {
     runSearch(button.dataset.query);
@@ -77,28 +61,46 @@ async function runSearch(query, searchField = "") {
   }
   searchMessage.textContent = "books loading...";
   resultsContainer.replaceChildren();
-
+// changinging this to use openLibrary as back up check for errors 
   try {
+    let books = [];
+    let source = "Google Books";
 
-    const books = await searchBooks(query, searchField);
+    try {
+
+        books = await searchBooks(query, searchField);
+
+    } catch (googleError) {
+
+        console.warn(
+            "Google Books failed. atteptingg Open Library:",
+            googleError
+        );
+
+    }
+
+    if (books.length === 0) {
+
+        source = "Open Library";
+
+        books = await searchopenlbrary(query, searchField);
+
+    }
 
     displayBooks(books);
 
     searchMessage.textContent = books.length
-      ? `Found ${books.length} books for "${query}".`
-      : `No books found for "${query}".`;
+        ? `Found ${books.length} books for "${query}" using ${source}.`
+        : `No books found for "${query}".`;
 
-  } catch (error) {
+} catch (error) {
 
     console.error("book search error:", error);
 
     searchMessage.textContent =
-      "an error occurred while searching for books.";
+        "An error occurred while searching for books.";
 
-  }
-}
-
-
+}}
 // Create and display book cards
 function displayBooks(books) {
 
@@ -106,20 +108,12 @@ function displayBooks(books) {
   resultsContainer.replaceChildren();
 
   books.forEach((book) => {
-
-    // Get the information returned by Google Books
     const info = book.volumeInfo ?? {};
-
-    // Create the main book card
     const card = document.createElement("article");
     card.className = "book-card";
-
-    // Create the book cover container
     const cover = document.createElement("div");
   cover.className = "book-detail__cover";
-    // Check whether the book has a cover image
     if (info.imageLinks?.thumbnail) {
-
       const image = document.createElement("img");
 
       image.src = info.imageLinks.thumbnail.replace(
@@ -148,9 +142,7 @@ function displayBooks(books) {
 
     // Create the author information
     const author = document.createElement("p");
-
     author.className = "book-author";
-
     author.textContent = (
       info.authors ?? ["Author unavailable"]
     ).join(", ");
@@ -189,7 +181,9 @@ async function loadBookDetails(bookId) {
   bookDetailsContainer.hidden = false;
   bookDetailsContainer.textContent = "Loading...";
   try{
-    const book = await Bookbyid(bookId);
+    const book = bookId.startsWith("ol_")
+        ? await getopenlibrarybookbyid(bookId)
+        : await Bookbyid(bookId);
     displayBookDetails(book);
   }
   catch(error){
@@ -201,15 +195,12 @@ async function loadBookDetails(bookId) {
 function displayBookDetails(book) {
   const info = book.volumeInfo ?? {};
   bookDetailsContainer.replaceChildren();
-// backlinks
   const backlink = document.createElement("a");
   backlink.href = "/";
   backlink.textContent = "<< back";
   backlink.className = "back-link";
-  // deets
   const layout = document.createElement("div");
   layout.className  = "book-detail";
-  // book cover
   const cover = document.createElement("div");
   cover.className = "book-cover";
   if(info.imageLinks?.thumbnail){
@@ -220,32 +211,47 @@ function displayBookDetails(book) {
   }else{
     cover.textContent = "Cover iss unavailable";
   }
-const details = document.createElement("div");
-details.className = "book-detail__info";
-// title
-const title =document.createElement("h2");
-title.textContent = info.title ?? "Untitled";
-const author =  document.createElement("p");
-author.textContent = (info.authors ?? ["Author unavailable"]).join(", ");
 
-const publisher =  document.createElement("p");
-publisher.textContent = `Publisher: ${info.publisher ?? "Unavailable"}`;
-// publish date
-const publication = document.createElement("p");
-publication.textContent = `publisheed: ${info.publishedDate ?? "date unavailable"}`
-// page counter
-const pages = document.createElement("p");
-pages.textContent = `Pages: ${info.pageCount ?? "Unavailable"}`;
+  const details = document.createElement("div");
+  details.className = "book-detail__info";
+  const title =document.createElement("h2");
+  title.textContent = info.title ?? "Untitled";
+  const author =  document.createElement("p");
+  author.textContent = (info.authors ?? ["Author unavailable"]).join(", ");
+  const publisher =  document.createElement("p");
+  publisher.textContent = `Publisher: ${info.publisher ?? "Unavailable"}`;
+  const publication = document.createElement("p");
+  publication.textContent = `publisheed: ${info.publishedDate ?? "date unavailable"}`
+  const pages = document.createElement("p");
+  pages.textContent = `Pages: ${info.pageCount ?? "Unavailable"}`;
+  const categories = document.createElement("p");
+  categories.textContent = `Categories: ${
+    (info.categories ?? ["Unavailable"]).join(", ")
+  }`;
+  const language = document.createElement("p");
+  language.textContent = `Language: ${info.language ?? "Unavailable"}`;const rating = document.createElement("p");
+  rating.textContent = `Average Rating: ${
+    info.averageRating ?? "Not rated"
+  }`;
+  const ratingsCount = document.createElement("p");
+  ratingsCount.textContent = `Number of Ratings: ${
+    info.ratingsCount ?? 0
+  }`;
 // ?description
 const description = document.createElement("p");
   const descriptionHeading = document.createElement("h2");
   descriptionHeading.textContent = "About this book";
 description.textContent = info.description ?? "Description unavailable";
-  // adding information
-
-details.append(title,author,publisher,publication,pages,descriptionHeading,description);  
-
-
+details.append(title,author,publisher,publication,pages,categories,language,rating,ratingsCount,descriptionHeading,description);
+if (info.previewLink)
+{
+  const previewLink = document.createElement("a");
+  previewLink.href = info.previewLink;
+  previewLink.target = "_blank";
+  previewLink.rel = "noopener noreferrer";
+  previewLink.textContent = "Preview This Book";
+  details.appendChild(previewLink);
+}
 const  favouriteButton = document.createElement("button");
 favouriteButton.type = "button";
 const saved = getFavourites().some((favourite) => favourite.id === book.id);
@@ -408,6 +414,35 @@ function displayReadingList() {
       info.authors ?? ["Author unavailable"]
     ).join(", ");
 
+    const statusSelect = document.createElement("select");
+
+    statusSelect.className = "reading-status-select";
+
+    const statuses = [
+      "Want to Read",
+      "Currently Reading",
+      "Completed"
+    ];
+
+    statuses.forEach((status) => {
+
+      const option = document.createElement("option");
+
+      option.value = status;
+      option.textContent = status;
+
+      statusSelect.appendChild(option);
+
+    });
+
+    statusSelect.value = book.readingStatus ?? "Want to Read";
+
+    statusSelect.addEventListener("change", () => {
+
+      updatereadingstatus(book.id, statusSelect.value);
+
+    });
+
     link.append(cover, title, author);
 
     const removebtn = document.createElement("button");
@@ -422,9 +457,9 @@ function displayReadingList() {
 
       displayReadingList();
 
-    });
+    });//end that here
 
-    card.append(link, removebtn);
+    card.append(link,statusSelect, removebtn);
 
     readinglistresults.appendChild(card);
 

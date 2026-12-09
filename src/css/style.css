@@ -369,3 +369,19 @@ text-decoration: underline;
 #favouritesPage button:hover {
   background: var(--blue);
 }
+.reading-status-select {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border: 1px solid #3478C8;
+  border-radius: 6px;
+  background: white;
+  color: #1F3552;
+  font-family: "Open Sans", sans-serif;
+  cursor: pointer;
+}
+
+.reading-status-select:focus {
+  outline: 2px solid #3478C8;
+  outline-offset: 2px;
+}

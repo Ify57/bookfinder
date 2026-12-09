@@ -42,9 +42,30 @@ export function addandremovefromreadinglist(book)
     let updatedreadinglist;
     if(alreadyexists){
         updatedreadinglist = readinglist.filter((readingbook) => readingbook.id !== book.id);
-    } else {
-        updatedreadinglist = [...readinglist, book];
-    }
+    }else {
+    updatedreadinglist = [
+        ...readinglist,
+        {
+            ...book,
+            readingStatus: "Want to Read"
+        }
+    ];
+}
     savereadinglist(updatedreadinglist)
     return !alreadyexists;
+}
+
+export function updatereadingstatus(bookId, readingStatus) {
+    const readinglist = getReadingList();
+    const updatedreadinglist = readinglist.map((readingbook) => {
+        if (readingbook.id === bookId) {
+            return {
+                ...readingbook,
+                readingStatus: readingStatus
+            };
+        }
+        return readingbook;
+    });
+
+    savereadinglist(updatedreadinglist);
 }
